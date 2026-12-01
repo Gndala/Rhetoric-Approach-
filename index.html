@@ -1601,9 +1601,8 @@ function runPdfExport(){
   const root = document.getElementById('printRoot');
   root.innerHTML = buildPdfDocument(selected, document.getElementById('pdfSummary').checked);
   document.getElementById('pdfOverlay').classList.remove('show');
-  const cleanup = () => { root.innerHTML = ''; window.removeEventListener('afterprint', cleanup); };
-  window.addEventListener('afterprint', cleanup);
-  const go = () => setTimeout(() => window.print(), 250);
+  // لا نمسح المحتوى بعد الطباعة: معاينة أندرويد تُبنى متأخرة، والمسح المبكر يجعلها بيضاء
+  const go = () => setTimeout(() => window.print(), 500);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
 }
 
