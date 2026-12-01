@@ -335,6 +335,258 @@
     color:var(--text-soft);
     font-size:14px;
   }
+
+  /* ===== تصميم ثلاثي الأبعاد ===== */
+  :root{ --edge:#CFC5A0; --edge-deep:#B8AC82; --green-edge:#061510; --brass-edge:#6F5413; }
+  body{
+    background:
+      radial-gradient(900px 420px at 50% -80px, #E7DFBF 0%, transparent 70%),
+      var(--cream);
+  }
+  .hero{
+    background:
+      radial-gradient(110% 80% at 15% 0%, #2B5E47 0%, transparent 55%),
+      linear-gradient(160deg, var(--ink) 0%, var(--ink-2) 100%);
+    padding:38px 20px 50px;
+    border-radius:0 0 34px 34px;
+    box-shadow:0 7px 0 #08170F, 0 24px 34px -12px rgba(8,23,15,.55);
+    overflow:hidden;
+  }
+  .hero::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(45deg, rgba(185,143,46,.08) 0 2px, transparent 2px 16px);
+  }
+  .hero > *{ position:relative; }
+  .hero h1{
+    color:#F6F3E9;
+    text-shadow:0 1px 0 #E3D8AE, 0 2px 0 #C9A445, 0 3px 0 #B98F2E, 0 4px 0 #93701E,
+                0 5px 0 #6F5413, 0 6px 0 #4A380C, 0 14px 18px rgba(0,0,0,.45);
+    transform:perspective(520px) rotateX(10deg);
+    transform-origin:50% 100%;
+  }
+  .hero .tagline{ text-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .hero .rule{
+    height:6px; border-radius:4px;
+    background:linear-gradient(#E6C463,#93701E);
+    box-shadow:0 3px 0 #4A380C, 0 6px 8px rgba(0,0,0,.35);
+  }
+  .hero .count-row{ flex-wrap:wrap; gap:12px; }
+  .hero .count-row > span:first-child{
+    background:rgba(0,0,0,.28);
+    padding:8px 16px; border-radius:14px;
+    box-shadow:inset 0 3px 7px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.14);
+  }
+  .hero .sync-link{
+    display:inline-block;
+    padding:8px 16px; border-radius:999px;
+    background:linear-gradient(#F2DB92,#B98F2E);
+    color:#2A2006; font-weight:700; text-decoration:none;
+    box-shadow:0 4px 0 var(--brass-edge), 0 10px 14px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .1s ease, box-shadow .1s ease;
+    user-select:none;
+  }
+  .hero .sync-link:active{
+    transform:translateY(3px);
+    box-shadow:0 1px 0 var(--brass-edge), 0 3px 5px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.4);
+  }
+
+  .search-wrap{ margin-top:-26px; }
+  .search-box{
+    border-radius:20px;
+    background:linear-gradient(#FFFFFF,#FBF9F0);
+    border:1px solid var(--edge);
+    box-shadow:0 6px 0 var(--edge), 0 20px 28px -10px rgba(15,42,32,.32), inset 0 2px 4px rgba(15,42,32,.07);
+  }
+  .mic-btn{
+    width:42px; height:42px;
+    background:linear-gradient(#F2DB92,#B98F2E);
+    color:#2A2006;
+    box-shadow:0 4px 0 var(--brass-edge), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .mic-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--brass-edge); }
+  .mic-btn.listening{ background:linear-gradient(#C95B50,var(--red)); color:#fff; box-shadow:0 4px 0 #6B1F19; }
+  #reviewBtn{
+    border-radius:16px !important;
+    box-shadow:0 4px 0 rgba(185,143,46,.5), 0 10px 16px -8px rgba(185,143,46,.5) !important;
+  }
+
+  .results{ gap:14px; padding-bottom:6px; }
+  .card{
+    border-radius:18px;
+    background:linear-gradient(180deg,#FFFFFF 0%,#FAF7EC 100%);
+    border:1px solid var(--edge);
+    box-shadow:0 5px 0 var(--edge), 0 14px 22px -10px rgba(15,42,32,.3), inset 0 1px 0 #fff;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .card:active{
+    transform:translateY(3px);
+    box-shadow:0 2px 0 var(--edge), 0 6px 10px -6px rgba(15,42,32,.3), inset 0 1px 0 #fff;
+  }
+  .card.open{
+    border-color:var(--brass);
+    box-shadow:0 5px 0 var(--brass-deep), 0 16px 24px -10px rgba(185,143,46,.5), inset 0 1px 0 #fff;
+  }
+  .badge{
+    border-radius:11px;
+    background:linear-gradient(#FBF0CC,#F0DD9E);
+    border-color:rgba(147,112,30,.45);
+    box-shadow:0 2px 0 rgba(147,112,30,.4), inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .badge.page{
+    background:linear-gradient(#E8EFEA,#D3DFD7);
+    border-color:rgba(15,42,32,.28);
+    box-shadow:0 2px 0 rgba(15,42,32,.28), inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .icon-btn{
+    border-radius:10px; width:32px; height:30px;
+    background:linear-gradient(#fff,#F6F0DA);
+    box-shadow:0 3px 0 rgba(147,112,30,.45);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .icon-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(147,112,30,.45); }
+  .btn-mini{
+    border-radius:12px;
+    background:linear-gradient(#fff,#F8F4E4);
+    box-shadow:0 3px 0 var(--edge);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .btn-mini.del{ box-shadow:0 3px 0 rgba(162,59,50,.35); }
+  .btn-mini:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--edge); }
+
+  .fab{
+    background:linear-gradient(#24563F,#0F2A20);
+    border:1px solid #2F6A50;
+    box-shadow:0 6px 0 var(--green-edge), 0 18px 26px rgba(8,23,15,.4), inset 0 1px 0 rgba(255,255,255,.18);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .fab:active{
+    transform:translateX(-50%) translateY(4px);
+    box-shadow:0 2px 0 var(--green-edge), 0 6px 10px rgba(8,23,15,.4);
+  }
+
+  .sheet{
+    border-radius:28px 28px 0 0;
+    background:linear-gradient(#FBF9F0,#F6F3E9);
+    border-top:4px solid var(--brass);
+    box-shadow:0 -14px 44px rgba(8,23,15,.4);
+  }
+  .sheet-handle{ height:5px; width:46px; background:var(--edge-deep); }
+  .field input{
+    border-radius:13px;
+    border-color:var(--edge);
+    box-shadow:inset 0 3px 6px rgba(15,42,32,.10);
+    background:linear-gradient(#FFFFFF,#FCFAF3);
+  }
+  .field input:focus{ box-shadow:inset 0 3px 6px rgba(15,42,32,.10), 0 0 0 3px rgba(185,143,46,.28); }
+  .btn{ border-radius:14px; transition:transform .1s ease, box-shadow .1s ease; }
+  .btn.primary{
+    background:linear-gradient(#24563F,#0F2A20);
+    box-shadow:0 5px 0 var(--green-edge), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .btn.secondary{
+    background:linear-gradient(#fff,#F8F4E4);
+    border:1.5px solid var(--edge);
+    box-shadow:0 5px 0 var(--edge);
+  }
+  .btn.primary:active, .btn.secondary:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--green-edge); }
+  .btn-add{
+    border-radius:14px;
+    background:linear-gradient(#24563F,#0F2A20);
+    box-shadow:0 5px 0 var(--green-edge);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .btn-add:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--green-edge); }
+  .empty-state .glyph{ font-size:44px; opacity:1; filter:drop-shadow(0 6px 4px rgba(15,42,32,.25)); }
+  .toast{ border-radius:14px; box-shadow:0 4px 0 var(--green-edge), 0 14px 22px rgba(8,23,15,.35); }
+
+  /* ===== نافذة المكررات ===== */
+  .seg{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px;
+    padding:6px; margin-bottom:14px;
+    background:#E4DCBE; border-radius:18px;
+    box-shadow:inset 0 3px 7px rgba(15,42,32,.2);
+  }
+  .seg button{
+    border:none; border-radius:13px; padding:11px 6px;
+    font-family:'Tajawal', sans-serif; font-weight:700; font-size:14px;
+    background:transparent; color:var(--text-soft); cursor:pointer;
+  }
+  .seg button.active{
+    background:linear-gradient(#fff,#F6F3E9); color:var(--ink);
+    box-shadow:0 3px 0 var(--edge), 0 8px 12px -4px rgba(15,42,32,.2);
+  }
+  .dup-summary{ font-size:13px; color:var(--text-soft); margin:0 2px 12px; line-height:1.8; }
+  .dup-group{
+    background:#fff; border:1px solid var(--edge); border-radius:16px;
+    box-shadow:0 5px 0 var(--edge), 0 12px 18px -10px rgba(15,42,32,.3);
+    margin-bottom:16px; overflow:hidden;
+  }
+  .dup-head{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    padding:11px 14px;
+    background:linear-gradient(#1D4A37,#0F2A20); color:var(--cream);
+    font-weight:700; font-size:14.5px; line-height:1.5;
+  }
+  .dup-head .badge{ flex:0 0 auto; background:linear-gradient(#F2DB92,#B98F2E); color:#2A2006; border-color:#93701E; }
+  .dup-item{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    padding:10px 14px; border-top:1px dashed var(--line); font-size:14px; line-height:1.6;
+  }
+  .dup-item .btn-mini{ flex:0 0 auto; padding:6px 12px; }
+  .dup-actions{ display:flex; gap:6px; }
+  .dup-same{ font-size:12px; color:var(--red); font-weight:700; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+
+  /* ===== تصدير PDF ===== */
+  #printRoot{ display:none; }
+  .pdf-note{ font-size:12.5px; color:var(--text-soft); line-height:1.9; margin:0 0 12px; }
+  .pdf-list{ max-height:42vh; overflow-y:auto; padding:4px 2px 8px; }
+  .pdf-row{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; margin-bottom:8px;
+    background:#fff; border:1px solid var(--edge); border-radius:13px;
+    box-shadow:0 3px 0 var(--edge); font-size:14.5px; font-weight:700; cursor:pointer;
+  }
+  .pdf-row input{ width:19px; height:19px; accent-color:var(--ink-2); }
+  .pdf-row .pdf-cnt{ margin-inline-start:auto; font-size:12.5px; color:var(--brass-deep); }
+  .pdf-row.all{ background:linear-gradient(#F2DB92,#E3C468); border-color:#B98F2E; box-shadow:0 3px 0 var(--brass-edge); }
+
+  @media print{
+    @page{ size:A4; margin:14mm 12mm; }
+    html, body{ background:#fff !important; padding:0 !important; min-height:0 !important; }
+    body > *:not(#printRoot){ display:none !important; }
+    #printRoot{ display:block !important; color:#000; font-family:'Tajawal', sans-serif; direction:rtl; }
+    #printRoot *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .pr-cover{ page-break-after:always; text-align:center; padding-top:10mm; }
+    .pr-cover h1{ font-family:'Reem Kufi','Tajawal',sans-serif; font-size:26pt; margin:0 0 4mm; color:#0F2A20; }
+    .pr-cover h2{ font-size:16pt; margin:0 0 3mm; color:#93701E; }
+    .pr-date{ font-size:10pt; color:#555; margin-bottom:8mm; }
+    .pr-sum{ width:70%; margin:0 auto; border-collapse:collapse; font-size:12pt; }
+    .pr-sum th{ background:#0F2A20; color:#fff; padding:6px 10px; }
+    .pr-sum td{ padding:5px 10px; border-bottom:1px solid #bbb; }
+    .pr-sum tr.tot td{ font-weight:700; border-top:2px solid #0F2A20; }
+    .pr-sec{ page-break-before:always; }
+    .pr-sec:first-child{ page-break-before:auto; }
+    .pr-sec h2{
+      display:flex; justify-content:space-between; align-items:center;
+      font-family:'Reem Kufi','Tajawal',sans-serif; font-size:17pt; margin:0 0 5mm;
+      padding:3mm 5mm; background:#0F2A20; color:#F6F3E9; border-radius:3mm;
+    }
+    .pr-sec h2 small{ font-family:'Tajawal',sans-serif; font-size:10.5pt; color:#E3C468; }
+    .pr-list{ column-count:2; column-gap:10mm; column-rule:1px solid #ccc; }
+    .pr-row{
+      display:flex; gap:6px; align-items:baseline;
+      padding:2.2mm 0; border-bottom:1px dotted #999;
+      break-inside:avoid; font-size:11pt; line-height:1.5;
+    }
+    .pr-n{ flex:0 0 8mm; color:#777; font-size:9.5pt; }
+    .pr-name{ flex:1; font-weight:500; }
+    .pr-pg{ flex:0 0 auto; color:#93701E; font-weight:700; font-size:10pt; }
+  }
 </style>
 </head>
 <body>
@@ -347,6 +599,8 @@
     <span>عدد القيود: <b id="totalCount">—</b></span>
     <span class="sync-link" onclick="window.refreshFromServer && window.refreshFromServer()">تحديث</span>
     <span class="sync-link" id="importBtn">استيراد Excel</span>
+    <span class="sync-link" id="dupBtn">المكررات</span>
+    <span class="sync-link" id="pdfBtn">تصدير PDF</span>
     <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display:none">
   </div>
   <div class="net-status" id="netStatus"></div>
@@ -385,6 +639,36 @@
   </div>
 </div>
 
+<div class="sheet-overlay" id="pdfOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2>تصدير فهرس PDF</h2>
+    <p class="pdf-note">يُنشأ دليل مرتب: كل قيد في صفحات مستقلة، وأسماء طلابه بالترتيب الأبجدي مع رقم الصفحة. اختر القيود ثم اضغط «إنشاء PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.</p>
+    <div class="pdf-list" id="pdfList"></div>
+    <label class="imp-check"><input type="checkbox" id="pdfSummary" checked> إضافة صفحة فهرس ملخّص في البداية</label>
+    <div class="sheet-actions">
+      <button class="btn secondary" id="pdfCancel">إلغاء</button>
+      <button class="btn primary" id="pdfGo">إنشاء PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="dupOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2>استخراج المكررات</h2>
+    <div class="seg">
+      <button type="button" id="dupTabName" class="active">بالاسم</button>
+      <button type="button" id="dupTabQp">بالقيد والصفحة</button>
+    </div>
+    <div id="dupBody"></div>
+    <div class="sheet-actions">
+      <button class="btn secondary" id="dupClose">إغلاق</button>
+      <button class="btn primary" id="dupExport">تصدير (CSV)</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet-overlay" id="sheetOverlay">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -411,6 +695,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="printRoot"></div>
 
 <script type="module">
 const firebaseConfig = {
@@ -512,6 +797,7 @@ function updateStatus(){
 function refreshUi(){
   document.getElementById('totalCount').textContent = students.length.toLocaleString('ar');
   updateReviewBadge();
+  refreshDupIfOpen();
   const q = document.getElementById('searchInput').value;
   if(q && q.trim().length > 0) renderResults(q);
 }
@@ -607,6 +893,7 @@ async function loadStudents(){
     : SEED_DATA.map(({ id, ...rest }) => ({ id: String(id), ...rest }));
   document.getElementById('totalCount').textContent = students.length.toLocaleString('ar');
   updateReviewBadge();
+  refreshDupIfOpen();
   updateStatus();
   renderEmpty();
   syncWithServer(false);
@@ -654,555 +941,3 @@ function attachCardListeners(box){
 function renderReviewResults(){
   const meta = document.getElementById('resultsMeta');
   const box = document.getElementById('results');
-  const flagged = students.filter(s => s.review);
-  document.getElementById('searchInput').value = '';
-  if(flagged.length === 0){
-    meta.textContent = '';
-    box.innerHTML = `
-      <div class="empty-state">
-        <div class="glyph">✓</div>
-        <p>لا توجد سجلات تحتاج مراجعة حالياً.</p>
-      </div>`;
-    return;
-  }
-  meta.textContent = flagged.length + ' سجل يحتاج مراجعة — رقم القيد أو الصفحة كان غير واضح في الملف الأصلي';
-  box.innerHTML = flagged.map(s => cardHtml(s)).join('');
-  attachCardListeners(box);
-}
-document.getElementById('reviewBtn').addEventListener('click', renderReviewResults);
-
-function escapeHtml(str){
-  return (str||'').toString()
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ---------- البحث: يتجاهل المسافات (عبد الرحمن = عبدالرحمن) ويتسامح مع خطأ حرف ----------
-const compactCache = new Map();
-function compactName(name){
-  let v = compactCache.get(name);
-  if(v === undefined){
-    v = normalizeAr(name).replace(/[\s\u00A0\-_.]+/g, '');
-    compactCache.set(name, v);
-  }
-  return v;
-}
-function levWithin(a, b, max){
-  if(Math.abs(a.length - b.length) > max) return false;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for(let i = 1; i <= a.length; i++){
-    const cur = [i];
-    let rowMin = i;
-    for(let j = 1; j <= b.length; j++){
-      const c = a[i-1] === b[j-1] ? 0 : 1;
-      const v = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + c);
-      cur.push(v);
-      if(v < rowMin) rowMin = v;
-    }
-    if(rowMin > max) return false;
-    prev = cur;
-  }
-  return prev[b.length] <= max;
-}
-function fuzzyContains(name, q, max){
-  for(let len = q.length - max; len <= q.length + max; len++){
-    if(len < 1) continue;
-    for(let i = 0; i + len <= name.length; i++){
-      if(levWithin(name.substr(i, len), q, max)) return true;
-    }
-  }
-  return false;
-}
-function searchStudents(query){
-  const nq = normalizeAr(query);
-  const cq = nq.replace(/[\s\u00A0\-_.]+/g, '');
-  const tokens = nq.split(/\s+/).filter(x => x.length >= 2);
-  const exact = [], partial = [];
-  students.forEach(s => {
-    const cn = compactName(s.name);
-    if(cn.includes(cq)) exact.push(s);
-    else if(tokens.length > 1 && tokens.every(x => cn.includes(x))) partial.push(s);
-  });
-  exact.sort((a, b) => compactName(a.name).indexOf(cq) - compactName(b.name).indexOf(cq));
-  let list = exact.concat(partial);
-  let fuzzy = false;
-  if(list.length === 0 && cq.length >= 5){
-    const max = cq.length >= 9 ? 2 : 1;
-    list = students.filter(s => fuzzyContains(compactName(s.name), cq, max));
-    fuzzy = list.length > 0;
-  }
-  return { list, fuzzy };
-}
-
-function attachAddButtons(box, rawName){
-  box.querySelectorAll('[data-add-name]').forEach(el => {
-    el.addEventListener('click', () => openSheet(null, rawName));
-  });
-}
-
-function renderEmpty(){
-  document.getElementById('resultsMeta').textContent = '';
-  const box = document.getElementById('results');
-  box.innerHTML = `
-    <div class="empty-state">
-      <div class="glyph">📖</div>
-      <p>اكتب اسم الطالب في خانة البحث لعرض قيده وصفحته.</p>
-      <p>يمكنك أيضاً إضافة قيد جديد من الزر أدناه.</p>
-    </div>`;
-}
-
-function renderResults(query){
-  const meta = document.getElementById('resultsMeta');
-  const box = document.getElementById('results');
-
-  if(!query || query.trim().length < 3){
-    if(query && query.trim().length > 0){
-      meta.textContent = '';
-      box.innerHTML = `
-        <div class="empty-state">
-          <div class="glyph">…</div>
-          <p>أدخل 3 أحرف على الأقل من اسم الطالب لعرض النتائج.</p>
-        </div>`;
-    } else {
-      renderEmpty();
-    }
-    return;
-  }
-
-  const raw = query.trim();
-  const { list: matches, fuzzy } = searchStudents(query);
-
-  if(matches.length === 0){
-    meta.textContent = 'لا توجد نتائج';
-    box.innerHTML = `
-      <div class="empty-state">
-        <div class="glyph">✕</div>
-        <p>لم يُعثر على أي طالب بهذا الاسم.</p>
-        <button class="btn-add" data-add-name="1">+ إضافة قيد لهذا الطالب</button>
-      </div>`;
-    attachAddButtons(box, raw);
-    return;
-  }
-
-  const countTxt = matches.length > 50
-    ? (matches.length + ' نتيجة — تُعرض أول 50، دقّق البحث أكثر لتضييق النتائج')
-    : (matches.length + ' نتيجة');
-  meta.textContent = fuzzy ? ('لا يوجد تطابق تام — ' + countTxt + ' (نتائج مقاربة)') : countTxt;
-  box.innerHTML = matches.slice(0, 50).map(s => cardHtml(s)).join('') + `
-    <div class="add-hint">لم تجد الطالب؟ <span class="add-link" data-add-name="1">أضف قيداً جديداً بهذا الاسم</span></div>`;
-  attachCardListeners(box);
-  attachAddButtons(box, raw);
-}
-
-function cardHtml(s){
-  return `
-    <div class="card" data-id="${s.id}">
-      <div class="card-top">
-        <div class="card-name">${escapeHtml(s.name)}</div>
-        <div class="card-badges">
-          ${s.review ? `<span class="badge" style="background:#FDECC8;border-color:#E8C877;color:#8A6415;">تحتاج مراجعة</span>` : ''}
-          ${s.qaid ? `<span class="badge">قيد ${escapeHtml(s.qaid)}</span>` : ''}
-          ${s.page ? `<span class="badge page">ص ${escapeHtml(s.page)}</span>` : ''}
-          <button class="icon-btn" data-id="${s.id}" title="تعديل" aria-label="تعديل">✎</button>
-        </div>
-      </div>
-      <div class="card-actions">
-        <button class="btn-mini edit" data-id="${s.id}">تعديل</button>
-        <button class="btn-mini del" data-id="${s.id}">حذف</button>
-      </div>
-    </div>
-  `;
-}
-
-function openSheet(id, prefill){
-  editingId = id || null;
-  const sheet = document.getElementById('sheetOverlay');
-  const title = document.getElementById('sheetTitle');
-  if(id){
-    const s = students.find(x => x.id === id);
-    title.textContent = 'تعديل القيد';
-    document.getElementById('f_name').value = s.name || '';
-    document.getElementById('f_qaid').value = s.qaid || '';
-    document.getElementById('f_page').value = s.page || '';
-  } else {
-    title.textContent = 'إضافة قيد جديد';
-    ['f_name','f_qaid','f_page'].forEach(id2 => document.getElementById(id2).value = '');
-    if(prefill) document.getElementById('f_name').value = prefill;
-  }
-  sheet.classList.add('show');
-  setTimeout(() => {
-    const target = (!id && prefill) ? 'f_qaid' : 'f_name';
-    const el = document.getElementById(target);
-    if(el) el.focus();
-  }, 60);
-}
-
-function closeSheet(){
-  document.getElementById('sheetOverlay').classList.remove('show');
-  editingId = null;
-}
-
-async function saveStudent(){
-  const name = document.getElementById('f_name').value.trim();
-  if(!name){
-    showToast('الرجاء إدخال اسم الطالب');
-    return;
-  }
-  const data = {
-    name,
-    qaid: document.getElementById('f_qaid').value.trim(),
-    page: document.getElementById('f_page').value.trim(),
-    review: false,
-  };
-  const sfx = navigator.onLine ? '' : ' — سيُرفع عند توفر الإنترنت';
-
-  const isNew = !editingId;
-  let id = editingId;
-  if(id){
-    const idx = students.findIndex(x => x.id === id);
-    if(idx > -1) students[idx] = { id, ...data };
-    else students.push({ id, ...data });
-    showToast('تم تحديث القيد' + sfx);
-  } else {
-    id = 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    students.push({ id, ...data });
-    showToast('تمت إضافة القيد الجديد' + sfx);
-  }
-  saveToCache();
-  enqueue({ type: 'set', id, data });
-  document.getElementById('totalCount').textContent = students.length.toLocaleString('ar');
-  updateReviewBadge();
-
-  closeSheet();
-  const q = document.getElementById('searchInput').value;
-  if(!isNew && q && q.trim().length > 0){
-    renderResults(q);
-  } else {
-    document.getElementById('searchInput').value = name;
-    renderResults(name);
-  }
-  syncWithServer(false);
-}
-
-async function deleteStudent(id){
-  if(!confirm('هل تريد حذف هذا القيد نهائياً؟')) return;
-  students = students.filter(x => x.id !== id);
-  saveToCache();
-  enqueue({ type: 'delete', id });
-  document.getElementById('totalCount').textContent = students.length.toLocaleString('ar');
-  updateReviewBadge();
-  showToast('تم حذف القيد' + (navigator.onLine ? '' : ' — سيُرفع عند توفر الإنترنت'));
-  renderResults(document.getElementById('searchInput').value);
-  syncWithServer(false);
-}
-
-let toastTimer;
-function showToast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
-}
-
-let debounceTimer;
-document.getElementById('searchInput').addEventListener('input', (e) => {
-  clearTimeout(debounceTimer);
-  const val = e.target.value;
-  debounceTimer = setTimeout(() => renderResults(val), 120);
-});
-
-document.getElementById('addBtn').addEventListener('click', () => openSheet(null));
-document.getElementById('cancelBtn').addEventListener('click', closeSheet);
-document.getElementById('saveBtn').addEventListener('click', saveStudent);
-document.getElementById('sheetOverlay').addEventListener('click', (e) => {
-  if(e.target.id === 'sheetOverlay') closeSheet();
-});
-
-// ---------- استيراد Excel ودمجه ----------
-let xlsxPromise = null;
-function loadXlsx(){
-  if(window.XLSX) return Promise.resolve(window.XLSX);
-  if(!xlsxPromise){
-    xlsxPromise = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-      s.onload = () => res(window.XLSX);
-      s.onerror = () => { xlsxPromise = null; rej(new Error('xlsx-load')); };
-      document.head.appendChild(s);
-    });
-  }
-  return xlsxPromise;
-}
-
-function cellStr(v){
-  if(v === null || v === undefined) return '';
-  return String(v).trim();
-}
-function toWestern(s){
-  return s.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
-          .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
-}
-
-const IMPORT_HEADERS = {
-  name: ['اسم الطالب', 'الاسم', 'اسم', 'الطالب', 'name', 'student'],
-  qaid: ['رقم القيد', 'القيد', 'قيد', 'qaid'],
-  page: ['رقم الصفحة', 'الصفحة', 'صفحة', 'page']
-};
-
-// يبحث عن صف العناوين (اسم / رقم القيد / الصفحة)، وإلا يفترض الترتيب: الاسم ثم القيد ثم الصفحة
-function parseRows(rows){
-  let map = null, start = 0;
-  for(let r = 0; r < Math.min(rows.length, 10) && !map; r++){
-    const found = {};
-    (rows[r] || []).forEach((c, i) => {
-      const v = normalizeAr(cellStr(c)).toLowerCase();
-      if(!v) return;
-      for(const k of ['name', 'qaid', 'page']){
-        const hit = IMPORT_HEADERS[k].some(h => {
-          const nh = normalizeAr(h).toLowerCase();
-          return v === nh || (nh.length >= 4 && v.includes(nh));
-        });
-        if(hit && found[k] === undefined){ found[k] = i; break; }
-      }
-    });
-    if(found.name !== undefined){ map = found; start = r + 1; }
-  }
-  if(!map){ map = { name: 0, qaid: 1, page: 2 }; start = 0; }
-
-  const out = [];
-  for(let r = start; r < rows.length; r++){
-    const row = rows[r] || [];
-    const name = cellStr(row[map.name]).replace(/\s+/g, ' ');
-    if(!name || /^[\d\s.]+$/.test(name)) continue;
-    out.push({
-      name,
-      qaid: map.qaid !== undefined ? toWestern(cellStr(row[map.qaid])) : '',
-      page: map.page !== undefined ? toWestern(cellStr(row[map.page])) : ''
-    });
-  }
-  return out;
-}
-
-function planMerge(records){
-  const byName = new Map();
-  students.forEach(s => {
-    const k = compactName(s.name);
-    if(!byName.has(k)) byName.set(k, []);
-    byName.get(k).push(s);
-  });
-  const plan = { total: records.length, add: [], update: [], same: 0, dupInFile: 0 };
-  const seen = new Set();
-  for(const r of records){
-    const k = compactName(r.name);
-    const fileKey = k + '|' + r.qaid;
-    if(seen.has(fileKey)){ plan.dupInFile++; continue; }
-    seen.add(fileKey);
-    // نفس الطالب = نفس الاسم (بغض النظر عن المسافات) وأحد رقمي القيد فارغ أو متساوٍ
-    const match = (byName.get(k) || []).find(c => !r.qaid || !c.qaid || String(c.qaid) === r.qaid);
-    if(!match){ plan.add.push(r); continue; }
-    const changes = {};
-    if(r.qaid && String(match.qaid || '') !== r.qaid) changes.qaid = r.qaid;
-    if(r.page && String(match.page || '') !== r.page) changes.page = r.page;
-    if(Object.keys(changes).length) plan.update.push({ student: match, changes });
-    else plan.same++;
-  }
-  return plan;
-}
-
-let pendingPlan = null;
-function renderImportPreview(fileName){
-  const p = pendingPlan;
-  const upd = p.update.length;
-  const sample = p.update.slice(0, 4).map(u => {
-    const bits = [];
-    if(u.changes.qaid !== undefined) bits.push('قيد ' + (u.student.qaid || '—') + ' ← ' + u.changes.qaid);
-    if(u.changes.page !== undefined) bits.push('ص ' + (u.student.page || '—') + ' ← ' + u.changes.page);
-    return '• ' + escapeHtml(u.student.name) + ': ' + bits.join('، ');
-  }).join('<br>');
-  document.getElementById('importBody').innerHTML = `
-    <div class="imp-row"><span>الملف</span><b>${escapeHtml(fileName)}</b></div>
-    <div class="imp-row"><span>صفوف مقروءة</span><b>${p.total.toLocaleString('ar')}</b></div>
-    <div class="imp-row"><span>قيود جديدة (ستُضاف)</span><b>${p.add.length.toLocaleString('ar')}</b></div>
-    <div class="imp-row"><span>موجودة مسبقاً بنفس البيانات (تُتجاهل)</span><b>${p.same.toLocaleString('ar')}</b></div>
-    <div class="imp-row"><span>موجودة وبياناتها مختلفة</span><b>${upd.toLocaleString('ar')}</b></div>
-    ${p.dupInFile ? `<div class="imp-row"><span>مكررة داخل الملف (تُتجاهل)</span><b>${p.dupInFile.toLocaleString('ar')}</b></div>` : ''}
-    ${upd ? `
-      <label class="imp-check"><input type="checkbox" id="importDoUpdate" checked> تحديث القيد/الصفحة للموجودين بقيم الملف</label>
-      <div class="imp-note">${sample}${upd > 4 ? '<br>…' : ''}</div>` : ''}
-    <div class="imp-note">يُحدَّد العمود تلقائياً من العناوين (الاسم / رقم القيد / الصفحة)، وإن لم توجد عناوين فالترتيب: الاسم ثم القيد ثم الصفحة.</div>`;
-  updateImportConfirm();
-  const chk = document.getElementById('importDoUpdate');
-  if(chk) chk.addEventListener('change', updateImportConfirm);
-}
-function updateImportConfirm(){
-  const chk = document.getElementById('importDoUpdate');
-  const doUpd = chk ? chk.checked : false;
-  const nothing = pendingPlan.add.length === 0 && (!doUpd || pendingPlan.update.length === 0);
-  document.getElementById('importConfirm').disabled = nothing;
-  document.getElementById('importConfirm').style.opacity = nothing ? '.45' : '1';
-}
-
-function newId(){ return 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-
-function applyImport(){
-  const plan = pendingPlan;
-  const chk = document.getElementById('importDoUpdate');
-  const doUpd = chk ? chk.checked : false;
-  const ops = [];
-  plan.add.forEach(r => {
-    const id = newId();
-    const data = { name: r.name, qaid: r.qaid, page: r.page, review: false };
-    students.push({ id, ...data });
-    ops.push({ type: 'set', id, data });
-  });
-  let updated = 0;
-  if(doUpd){
-    plan.update.forEach(u => {
-      Object.assign(u.student, u.changes, { review: false });
-      const { id, ...data } = u.student;
-      ops.push({ type: 'set', id, data });
-      updated++;
-    });
-  }
-  saveToCache();
-  enqueueMany(ops);
-  refreshUi();
-  closeImport();
-  showToast('تم الدمج: ' + plan.add.length.toLocaleString('ar') + ' جديد' + (doUpd ? ' و' + updated.toLocaleString('ar') + ' محدَّث' : '') + (navigator.onLine ? '' : ' — سيُرفع عند توفر الإنترنت'));
-  syncWithServer(false);
-}
-function closeImport(){
-  document.getElementById('importOverlay').classList.remove('show');
-  pendingPlan = null;
-}
-
-document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
-document.getElementById('importFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if(!file) return;
-  try{
-    showToast('جارِ قراءة الملف…');
-    const XLSX = await loadXlsx();
-    const isCsv = /\.csv$/i.test(file.name);
-    const wb = isCsv
-      ? XLSX.read(await file.text(), { type: 'string' })
-      : XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    let records = [];
-    wb.SheetNames.forEach(n => {
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
-      records = records.concat(parseRows(rows));
-    });
-    if(!records.length){ showToast('لم أجد أسماء في الملف — تأكد من وجود عمود الاسم'); return; }
-    pendingPlan = planMerge(records);
-    renderImportPreview(file.name);
-    document.getElementById('importOverlay').classList.add('show');
-  }catch(err){
-    showToast(err && err.message === 'xlsx-load'
-      ? 'تعذر تحميل مكتبة Excel — يلزم اتصال بالإنترنت لأول استخدام'
-      : 'تعذر قراءة الملف، تأكد أنه Excel أو CSV سليم');
-  }
-});
-document.getElementById('importCancel').addEventListener('click', closeImport);
-document.getElementById('importConfirm').addEventListener('click', applyImport);
-document.getElementById('importOverlay').addEventListener('click', (e) => {
-  if(e.target.id === 'importOverlay') closeImport();
-});
-
-// ---------- البحث الصوتي ----------
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognizer = null;
-let listening = false;
-
-function setListening(on){
-  listening = on;
-  const b = document.getElementById('micBtn');
-  b.classList.toggle('listening', on);
-  document.getElementById('searchInput').placeholder = on ? 'تحدّث الآن… انطق اسم الطالب' : 'ابحث باسم الطالب…';
-}
-
-function cleanSpoken(s){
-  return (s || '')
-    .replace(/[.,،؟?!؛:"'«»()\-_]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function startVoiceSearch(){
-  if(!SpeechRec){
-    showToast('المتصفح لا يدعم البحث الصوتي — استخدم Chrome أو Safari الحديث');
-    return;
-  }
-  if(listening && recognizer){ recognizer.stop(); return; }
-  if(!navigator.onLine){
-    showToast('البحث الصوتي يحتاج اتصالاً بالإنترنت — اكتب الاسم يدوياً');
-    return;
-  }
-
-  recognizer = new SpeechRec();
-  recognizer.lang = 'ar-IQ';
-  recognizer.interimResults = true;
-  recognizer.continuous = false;
-  recognizer.maxAlternatives = 3;
-
-  const input = document.getElementById('searchInput');
-  let finalText = '';
-
-  recognizer.onstart = () => setListening(true);
-  recognizer.onresult = (ev) => {
-    let interim = '';
-    for(let i = ev.resultIndex; i < ev.results.length; i++){
-      const r = ev.results[i];
-      if(r.isFinal) finalText = r[0].transcript;   // الأفضل ثقةً
-      else interim += r[0].transcript;
-    }
-    const shown = cleanSpoken(finalText || interim);
-    if(shown){
-      input.value = shown;
-      clearTimeout(debounceTimer);
-      renderResults(shown);   // النتائج تظهر أثناء النطق
-    }
-  };
-  recognizer.onerror = (ev) => {
-    const msgs = {
-      'not-allowed': 'لم يُسمح باستخدام الميكروفون — فعّله من إعدادات المتصفح',
-      'service-not-allowed': 'لم يُسمح باستخدام الميكروفون — فعّله من إعدادات المتصفح',
-      'no-speech': 'لم أسمع شيئاً، حاول مرة أخرى',
-      'audio-capture': 'لا يوجد ميكروفون متاح',
-      'network': 'تعذر الاتصال بخدمة التعرف على الصوت'
-    };
-    if(ev.error !== 'aborted') showToast(msgs[ev.error] || 'تعذر التعرف على الصوت');
-  };
-  recognizer.onend = () => {
-    setListening(false);
-    const v = cleanSpoken(input.value);
-    if(v){ input.value = v; renderResults(v); }
-  };
-
-  try{ recognizer.start(); }catch(e){ setListening(false); }
-}
-
-document.getElementById('micBtn').addEventListener('click', startVoiceSearch);
-if(!SpeechRec) document.getElementById('micBtn').style.opacity = '.45';
-
-document.getElementById('results').innerHTML = '<div class="loading">جارِ تحميل السجل…</div>';
-loadStudents();
-
-window.addEventListener('online', () => {
-  updateStatus();
-  showToast('عاد الاتصال — جارِ المزامنة…');
-  syncWithServer(false);
-});
-window.addEventListener('offline', () => {
-  updateStatus();
-  showToast('لا يوجد اتصال — يعمل الموقع بنسخة محلية');
-});
-setInterval(() => { if(loadQueue().length) syncWithServer(false); }, 60000);
-
-// Service Worker: يحفظ الصفحة والخطوط ومكتبات Firebase ليعمل الموقع بدون إنترنت
-if('serviceWorker' in navigator && location.protocol !== 'file:'){
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
-</script>
-</body>
-</html>
