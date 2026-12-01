@@ -587,6 +587,35 @@
     .pr-name{ flex:1; font-weight:500; }
     .pr-pg{ flex:0 0 auto; color:#93701E; font-weight:700; font-size:10pt; }
   }
+
+  @media print{
+    .pr-letter{
+      display:flex; justify-content:space-between; align-items:center;
+      font-family:'Reem Kufi','Tajawal',sans-serif; font-size:15pt;
+      margin:6mm 0 2mm; padding:1.5mm 4mm;
+      background:#E3C468; color:#2A2006; border-radius:2mm;
+      break-after:avoid; page-break-after:avoid;
+    }
+    .pr-letter small{ font-family:'Tajawal',sans-serif; font-size:10pt; }
+    .pr-alpha .pr-list{ margin-bottom:2mm; }
+  }
+
+  /* تكبير الخط في التصدير (الوضعين) */
+  @media print{
+    .pr-cover h1{ font-size:30pt; }
+    .pr-cover h2{ font-size:20pt; }
+    .pr-date{ font-size:12pt; }
+    .pr-sum{ font-size:15pt; }
+    .pr-sum th, .pr-sum td{ padding:7px 12px; }
+    .pr-sec h2{ font-size:21pt; padding:3.5mm 5mm; }
+    .pr-sec h2 small{ font-size:13pt; }
+    .pr-letter{ font-size:19pt; }
+    .pr-letter small{ font-size:12.5pt; }
+    .pr-row{ font-size:14.5pt; line-height:1.45; padding:2.6mm 0; gap:8px; }
+    .pr-n{ flex:0 0 11mm; font-size:12.5pt; color:#444; }
+    .pr-name{ font-weight:700; }
+    .pr-pg{ font-size:13pt; white-space:nowrap; }
+  }
 </style>
 </head>
 <body>
@@ -643,7 +672,11 @@
   <div class="sheet">
     <div class="sheet-handle"></div>
     <h2>تصدير فهرس PDF</h2>
-    <p class="pdf-note">يُنشأ دليل مرتب: كل قيد في صفحات مستقلة، وأسماء طلابه بالترتيب الأبجدي مع رقم الصفحة. اختر القيود ثم اضغط «إنشاء PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.</p>
+    <div class="seg">
+      <button type="button" id="pdfModeQaid" class="active">حسب القيد</button>
+      <button type="button" id="pdfModeAlpha">دليل أبجدي شامل</button>
+    </div>
+    <p class="pdf-note" id="pdfNote">يُنشأ دليل مرتب: كل قيد في صفحات مستقلة، وأسماء طلابه بالترتيب الأبجدي مع رقم الصفحة. اختر القيود ثم اضغط «إنشاء PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.</p>
     <div class="pdf-list" id="pdfList"></div>
     <label class="imp-check"><input type="checkbox" id="pdfSummary" checked> إضافة صفحة فهرس ملخّص في البداية</label>
     <div class="sheet-actions">
@@ -1594,12 +1627,66 @@ function buildPdfDocument(selected, withSummary){
   return html;
 }
 
+function buildAlphaDocument(withSummary){
+  const all = students.slice().sort((a, b) =>
+    arCollator.compare(normalizeAr(a.name).replace(/\s+/g, ' '), normalizeAr(b.name).replace(/\s+/g, ' ')));
+  const letters = [];
+  const byLetter = new Map();
+  all.forEach(s => {
+    const first = normalizeAr(s.name).replace(/\s+/g, '').charAt(0) || '؟';
+    if(!byLetter.has(first)){ byLetter.set(first, []); letters.push(first); }
+    byLetter.get(first).push(s);
+  });
+  const date = new Date().toLocaleDateString('ar', { year: 'numeric', month: 'long', day: 'numeric' });
+  let html = '';
+  if(withSummary){
+    html += '<section class="pr-cover"><h1>ثانوية نهج البلاغة للبنين</h1><h2>الدليل الأبجدي لجميع الطلاب</h2>' +
+      '<div class="pr-date">' + escapeHtml(date) + '</div>' +
+      '<table class="pr-sum"><thead><tr><th>الحرف</th><th>عدد الطلاب</th></tr></thead><tbody>' +
+      letters.map(l => '<tr><td>' + escapeHtml(l) + '</td><td>' + byLetter.get(l).length.toLocaleString('ar') + '</td></tr>').join('') +
+      '<tr class="tot"><td>المجموع</td><td>' + all.length.toLocaleString('ar') + '</td></tr></tbody></table></section>';
+  }
+  let n = 0;
+  html += '<section class="pr-sec pr-alpha"><h2><span>الدليل الأبجدي</span><small>عدد الطلاب: ' +
+    all.length.toLocaleString('ar') + '</small></h2>';
+  letters.forEach(l => {
+    const items = byLetter.get(l);
+    html += '<div class="pr-letter"><span>' + escapeHtml(l) + '</span><small>' + items.length.toLocaleString('ar') + ' طالب</small></div><div class="pr-list">' +
+      items.map(s => {
+        n++;
+        const info = (s.qaid ? 'قيد ' + escapeHtml(s.qaid) : 'بدون قيد') + (s.page ? ' — ص ' + escapeHtml(s.page) : '');
+        return '<div class="pr-row"><span class="pr-n">' + n.toLocaleString('ar') + '</span><span class="pr-name">' +
+          escapeHtml(s.name.replace(/\s+/g, ' ')) + '</span><span class="pr-pg">' + info + '</span></div>';
+      }).join('') + '</div>';
+  });
+  html += '</section>';
+  return html;
+}
+
+let pdfMode = 'qaid';
+function applyPdfMode(){
+  const alpha = pdfMode === 'alpha';
+  document.getElementById('pdfModeQaid').classList.toggle('active', !alpha);
+  document.getElementById('pdfModeAlpha').classList.toggle('active', alpha);
+  document.getElementById('pdfList').style.display = alpha ? 'none' : '';
+  document.getElementById('pdfNote').textContent = alpha
+    ? 'يُنشأ دليل واحد يضم جميع الطلاب مرتبين أبجدياً بغض النظر عن رقم القيد، مقسّماً بحسب الحرف الأول، ومع كل اسم قيده وصفحته.'
+    : 'يُنشأ دليل مرتب: كل قيد في صفحات مستقلة، وأسماء طلابه بالترتيب الأبجدي مع رقم الصفحة. اختر القيود ثم اضغط «إنشاء PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.';
+}
+document.getElementById('pdfModeQaid').addEventListener('click', () => { pdfMode = 'qaid'; applyPdfMode(); });
+document.getElementById('pdfModeAlpha').addEventListener('click', () => { pdfMode = 'alpha'; applyPdfMode(); });
+
 function runPdfExport(){
-  const selected = new Set([...document.querySelectorAll('#pdfList [data-pdf-key]')]
-    .filter(c => c.checked).map(c => c.dataset.pdfKey));
-  if(!selected.size){ showToast('اختر قيداً واحداً على الأقل'); return; }
+  const withSummary = document.getElementById('pdfSummary').checked;
   const root = document.getElementById('printRoot');
-  root.innerHTML = buildPdfDocument(selected, document.getElementById('pdfSummary').checked);
+  if(pdfMode === 'alpha'){
+    root.innerHTML = buildAlphaDocument(withSummary);
+  } else {
+    const selected = new Set([...document.querySelectorAll('#pdfList [data-pdf-key]')]
+      .filter(c => c.checked).map(c => c.dataset.pdfKey));
+    if(!selected.size){ showToast('اختر قيداً واحداً على الأقل'); return; }
+    root.innerHTML = buildPdfDocument(selected, withSummary);
+  }
   document.getElementById('pdfOverlay').classList.remove('show');
   // لا نمسح المحتوى بعد الطباعة: معاينة أندرويد تُبنى متأخرة، والمسح المبكر يجعلها بيضاء
   const go = () => setTimeout(() => window.print(), 500);
