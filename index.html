@@ -697,6 +697,31 @@
 <div class="toast" id="toast"></div>
 <div id="printRoot"></div>
 
+<script>
+window.__lastErr = '';
+window.addEventListener('error', function(e){
+  window.__lastErr = (e.message || '') + (e.lineno ? ' (سطر ' + e.lineno + ')' : '');
+  var n = document.getElementById('netStatus');
+  if(n){ n.style.display='block'; n.textContent = 'خطأ في الصفحة: ' + window.__lastErr; }
+});
+// إن لم يبدأ تشغيل التطبيق خلال 4 ثوانٍ: شريط إصلاح يمسح النسخ المحفوظة (Service Worker) ويعيد التحميل
+setTimeout(function(){
+  if(window.__appReady) return;
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#A23B32;color:#fff;padding:12px 14px;text-align:center;font:14px Tajawal,sans-serif;line-height:1.8;box-shadow:0 4px 0 #6B1F19';
+  d.innerHTML = 'الصفحة لم تعمل بشكل صحيح' + (window.__lastErr ? '<br><small>' + window.__lastErr + '</small>' : '') +
+    '<br><button id="fixBtn" style="margin-top:6px;padding:8px 18px;border:none;border-radius:10px;background:#F2DB92;color:#2A2006;font:700 14px Tajawal,sans-serif">إصلاح وإعادة التحميل</button>';
+  document.body.appendChild(d);
+  document.getElementById('fixBtn').onclick = function(){
+    var jobs = [];
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function(r){ return Promise.all(r.map(function(x){ return x.unregister(); })); }));
+    if(window.caches)
+      jobs.push(caches.keys().then(function(k){ return Promise.all(k.map(function(n){ return caches.delete(n); })); }));
+    Promise.all(jobs).catch(function(){}).then(function(){ location.reload(); });
+  };
+}, 4000);
+</script>
 <script type="module">
 const firebaseConfig = {
   apiKey: "AIzaSyCv8Ir2UGCh3SeCQiXu7sdPCSQTOklLzN8",
@@ -717,6 +742,15 @@ let students = null;
 let editingId = null;
 let fs = null, db = null;
 let syncing = false;
+let lastSyncError = '';
+function errText(e){
+  const c = (e && (e.code || e.message)) || String(e || '');
+  if(/permission-denied/i.test(c)) return 'قواعد Firestore ترفض الوصول (permission-denied) — عدّل Rules في Firebase';
+  if(/timeout/i.test(c)) return 'انتهت مهلة الاتصال بالخادم';
+  if(/unavailable|failed to fetch|network|import/i.test(c)) return 'تعذر الوصول إلى خوادم Firebase — تحقق من الإنترنت أو الحجب';
+  if(/not-found|failed-precondition/i.test(c)) return 'قاعدة Firestore غير مُنشأة أو غير مفعّلة في المشروع';
+  return c;
+}
 
 // تحميل Firebase عند الحاجة فقط — فشله (بدون إنترنت) لا يوقف التطبيق
 async function initFirebase(){
@@ -790,6 +824,7 @@ function updateStatus(){
   const parts = [];
   if(!navigator.onLine) parts.push('غير متصل — يعمل بنسخة محلية');
   if(pending) parts.push(pending.toLocaleString('ar') + ' تعديل بانتظار الرفع');
+  if(lastSyncError) parts.push('تعذرت المزامنة: ' + lastSyncError);
   el.textContent = parts.join(' • ');
   el.style.display = parts.length ? 'block' : 'none';
 }
@@ -847,7 +882,7 @@ async function flushQueue(){
       });
       await withTimeout(batch.commit(), 30000);
       chunk.forEach(op => done.add(op.t));
-    }catch(e){ /* تبقى في الطابور للمحاولة لاحقاً */ }
+    }catch(e){ lastSyncError = errText(e); /* تبقى في الطابور للمحاولة لاحقاً */ }
   }
   // لا نحذف إلا ما رُفع فعلاً (تعديلات جديدة أثناء الرفع تبقى)
   const left = loadQueue().filter(o => !done.has(o.t));
@@ -864,7 +899,8 @@ async function syncWithServer(force){
     await withTimeout(initFirebase(), 15000);
     const last = Number(localStorage.getItem(SYNC_KEY)) || 0;
     const stale = force || !last || (Date.now() - last > SYNC_MAX_AGE);
-    if(stale) await withTimeout(seedFirestoreIfNeeded(), 90000);
+    if(stale){ try{ await withTimeout(seedFirestoreIfNeeded(), 90000); }catch(e){ lastSyncError = errText(e); } }
+    lastSyncError = '';
     const flushed = await flushQueue();
     if(stale){
       const fresh = await withTimeout(fetchAllFromFirestore(), 30000);
@@ -876,8 +912,9 @@ async function syncWithServer(force){
       }
     }
     if(hadPending && flushed) showToast('تمت مزامنة التعديلات');
-    return true;
+    return !lastSyncError;
   }catch(e){
+    lastSyncError = errText(e);
     return false;
   }finally{
     syncing = false;
@@ -904,7 +941,7 @@ async function refreshFromServer(){
   if(syncing){ showToast('المزامنة جارية بالفعل…'); return; }
   showToast('جارِ التحديث من القاعدة…');
   const ok = await syncWithServer(true);
-  showToast(ok ? 'تم التحديث' : 'تعذر التحديث، تحقق من الاتصال');
+  showToast(ok ? 'تم التحديث' : ('تعذر التحديث: ' + (lastSyncError || 'تحقق من الاتصال')));
   if(ok) renderResults(document.getElementById('searchInput').value);
 }
 window.refreshFromServer = refreshFromServer;
@@ -941,3 +978,743 @@ function attachCardListeners(box){
 function renderReviewResults(){
   const meta = document.getElementById('resultsMeta');
   const box = document.getElementById('results');
+  const flagged = students.filter(s => s.review);
+  document.getElementById('searchInput').value = '';
+  if(flagged.length === 0){
+    meta.textContent = '';
+    box.innerHTML = `
+      <div class="empty-state">
+        <div class="glyph">✓</div>
+        <p>لا توجد سجلات تحتاج مراجعة حالياً.</p>
+      </div>`;
+    return;
+  }
+  meta.textContent = flagged.length + ' سجل يحتاج مراجعة — رقم القيد أو الصفحة كان غير واضح في الملف الأصلي';
+  box.innerHTML = flagged.map(s => cardHtml(s)).join('');
+  attachCardListeners(box);
+}
+document.getElementById('reviewBtn').addEventListener('click', renderReviewResults);
+
+function escapeHtml(str){
+  return (str||'').toString()
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ---------- البحث: يتجاهل المسافات (عبد الرحمن = عبدالرحمن) ويتسامح مع خطأ حرف ----------
+const compactCache = new Map();
+function compactName(name){
+  let v = compactCache.get(name);
+  if(v === undefined){
+    v = normalizeAr(name).replace(/[\s\u00A0\-_.]+/g, '');
+    compactCache.set(name, v);
+  }
+  return v;
+}
+function levWithin(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for(let i = 1; i <= a.length; i++){
+    const cur = [i];
+    let rowMin = i;
+    for(let j = 1; j <= b.length; j++){
+      const c = a[i-1] === b[j-1] ? 0 : 1;
+      const v = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + c);
+      cur.push(v);
+      if(v < rowMin) rowMin = v;
+    }
+    if(rowMin > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+function fuzzyContains(name, q, max){
+  for(let len = q.length - max; len <= q.length + max; len++){
+    if(len < 1) continue;
+    for(let i = 0; i + len <= name.length; i++){
+      if(levWithin(name.substr(i, len), q, max)) return true;
+    }
+  }
+  return false;
+}
+function searchStudents(query){
+  const nq = normalizeAr(query);
+  const cq = nq.replace(/[\s\u00A0\-_.]+/g, '');
+  const tokens = nq.split(/\s+/).filter(x => x.length >= 2);
+  const exact = [], partial = [];
+  students.forEach(s => {
+    const cn = compactName(s.name);
+    if(cn.includes(cq)) exact.push(s);
+    else if(tokens.length > 1 && tokens.every(x => cn.includes(x))) partial.push(s);
+  });
+  exact.sort((a, b) => compactName(a.name).indexOf(cq) - compactName(b.name).indexOf(cq));
+  let list = exact.concat(partial);
+  let fuzzy = false;
+  if(list.length === 0 && cq.length >= 5){
+    const max = cq.length >= 9 ? 2 : 1;
+    list = students.filter(s => fuzzyContains(compactName(s.name), cq, max));
+    fuzzy = list.length > 0;
+  }
+  return { list, fuzzy };
+}
+
+function attachAddButtons(box, rawName){
+  box.querySelectorAll('[data-add-name]').forEach(el => {
+    el.addEventListener('click', () => openSheet(null, rawName));
+  });
+}
+
+function renderEmpty(){
+  document.getElementById('resultsMeta').textContent = '';
+  const box = document.getElementById('results');
+  box.innerHTML = `
+    <div class="empty-state">
+      <div class="glyph">📖</div>
+      <p>اكتب اسم الطالب في خانة البحث لعرض قيده وصفحته.</p>
+      <p>يمكنك أيضاً إضافة قيد جديد من الزر أدناه.</p>
+    </div>`;
+}
+
+function renderResults(query){
+  const meta = document.getElementById('resultsMeta');
+  const box = document.getElementById('results');
+
+  if(!query || query.trim().length < 3){
+    if(query && query.trim().length > 0){
+      meta.textContent = '';
+      box.innerHTML = `
+        <div class="empty-state">
+          <div class="glyph">…</div>
+          <p>أدخل 3 أحرف على الأقل من اسم الطالب لعرض النتائج.</p>
+        </div>`;
+    } else {
+      renderEmpty();
+    }
+    return;
+  }
+
+  const raw = query.trim();
+  const { list: matches, fuzzy } = searchStudents(query);
+
+  if(matches.length === 0){
+    meta.textContent = 'لا توجد نتائج';
+    box.innerHTML = `
+      <div class="empty-state">
+        <div class="glyph">✕</div>
+        <p>لم يُعثر على أي طالب بهذا الاسم.</p>
+        <button class="btn-add" data-add-name="1">+ إضافة قيد لهذا الطالب</button>
+      </div>`;
+    attachAddButtons(box, raw);
+    return;
+  }
+
+  const countTxt = matches.length > 50
+    ? (matches.length + ' نتيجة — تُعرض أول 50، دقّق البحث أكثر لتضييق النتائج')
+    : (matches.length + ' نتيجة');
+  meta.textContent = fuzzy ? ('لا يوجد تطابق تام — ' + countTxt + ' (نتائج مقاربة)') : countTxt;
+  box.innerHTML = matches.slice(0, 50).map(s => cardHtml(s)).join('') + `
+    <div class="add-hint">لم تجد الطالب؟ <span class="add-link" data-add-name="1">أضف قيداً جديداً بهذا الاسم</span></div>`;
+  attachCardListeners(box);
+  attachAddButtons(box, raw);
+}
+
+function cardHtml(s){
+  return `
+    <div class="card" data-id="${s.id}">
+      <div class="card-top">
+        <div class="card-name">${escapeHtml(s.name)}</div>
+        <div class="card-badges">
+          ${s.review ? `<span class="badge" style="background:#FDECC8;border-color:#E8C877;color:#8A6415;">تحتاج مراجعة</span>` : ''}
+          ${s.qaid ? `<span class="badge">قيد ${escapeHtml(s.qaid)}</span>` : ''}
+          ${s.page ? `<span class="badge page">ص ${escapeHtml(s.page)}</span>` : ''}
+          <button class="icon-btn" data-id="${s.id}" title="تعديل" aria-label="تعديل">✎</button>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-mini edit" data-id="${s.id}">تعديل</button>
+        <button class="btn-mini del" data-id="${s.id}">حذف</button>
+      </div>
+    </div>
+  `;
+}
+
+function openSheet(id, prefill){
+  editingId = id || null;
+  const sheet = document.getElementById('sheetOverlay');
+  const title = document.getElementById('sheetTitle');
+  if(id){
+    const s = students.find(x => x.id === id);
+    title.textContent = 'تعديل القيد';
+    document.getElementById('f_name').value = s.name || '';
+    document.getElementById('f_qaid').value = s.qaid || '';
+    document.getElementById('f_page').value = s.page || '';
+  } else {
+    title.textContent = 'إضافة قيد جديد';
+    ['f_name','f_qaid','f_page'].forEach(id2 => document.getElementById(id2).value = '');
+    if(prefill) document.getElementById('f_name').value = prefill;
+  }
+  sheet.classList.add('show');
+  setTimeout(() => {
+    const target = (!id && prefill) ? 'f_qaid' : 'f_name';
+    const el = document.getElementById(target);
+    if(el) el.focus();
+  }, 60);
+}
+
+function closeSheet(){
+  document.getElementById('sheetOverlay').classList.remove('show');
+  editingId = null;
+}
+
+async function saveStudent(){
+  const name = document.getElementById('f_name').value.trim();
+  if(!name){
+    showToast('الرجاء إدخال اسم الطالب');
+    return;
+  }
+  const data = {
+    name,
+    qaid: document.getElementById('f_qaid').value.trim(),
+    page: document.getElementById('f_page').value.trim(),
+    review: false,
+  };
+  const sfx = navigator.onLine ? '' : ' — سيُرفع عند توفر الإنترنت';
+
+  const isNew = !editingId;
+  let id = editingId;
+  if(id){
+    const idx = students.findIndex(x => x.id === id);
+    if(idx > -1) students[idx] = { id, ...data };
+    else students.push({ id, ...data });
+    showToast('تم تحديث القيد' + sfx);
+  } else {
+    id = 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    students.push({ id, ...data });
+    showToast('تمت إضافة القيد الجديد' + sfx);
+  }
+  saveToCache();
+  enqueue({ type: 'set', id, data });
+  document.getElementById('totalCount').textContent = students.length.toLocaleString('ar');
+  updateReviewBadge();
+  refreshDupIfOpen();
+
+  closeSheet();
+  const q = document.getElementById('searchInput').value;
+  if(!isNew && q && q.trim().length > 0){
+    renderResults(q);
+  } else {
+    document.getElementById('searchInput').value = name;
+    renderResults(name);
+  }
+  syncWithServer(false);
+}
+
+async function deleteStudent(id){
+  if(!confirm('هل تريد حذف هذا القيد نهائياً؟')) return;
+  students = students.filter(x => x.id !== id);
+  saveToCache();
+  enqueue({ type: 'delete', id });
+  document.getElementById('totalCount').textContent = students.length.toLocaleString('ar');
+  updateReviewBadge();
+  refreshDupIfOpen();
+  showToast('تم حذف القيد' + (navigator.onLine ? '' : ' — سيُرفع عند توفر الإنترنت'));
+  renderResults(document.getElementById('searchInput').value);
+  syncWithServer(false);
+}
+
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+let debounceTimer;
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  clearTimeout(debounceTimer);
+  const val = e.target.value;
+  debounceTimer = setTimeout(() => renderResults(val), 120);
+});
+
+document.getElementById('addBtn').addEventListener('click', () => openSheet(null));
+document.getElementById('cancelBtn').addEventListener('click', closeSheet);
+document.getElementById('saveBtn').addEventListener('click', saveStudent);
+document.getElementById('sheetOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'sheetOverlay') closeSheet();
+});
+
+// ---------- استيراد Excel ودمجه ----------
+let xlsxPromise = null;
+function loadXlsx(){
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  if(!xlsxPromise){
+    xlsxPromise = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = () => res(window.XLSX);
+      s.onerror = () => { xlsxPromise = null; rej(new Error('xlsx-load')); };
+      document.head.appendChild(s);
+    });
+  }
+  return xlsxPromise;
+}
+
+function cellStr(v){
+  if(v === null || v === undefined) return '';
+  return String(v).trim();
+}
+function toWestern(s){
+  return s.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+          .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+}
+
+const IMPORT_HEADERS = {
+  name: ['اسم الطالب', 'الاسم', 'اسم', 'الطالب', 'name', 'student'],
+  qaid: ['رقم القيد', 'القيد', 'قيد', 'qaid'],
+  page: ['رقم الصفحة', 'الصفحة', 'صفحة', 'page']
+};
+
+// يبحث عن صف العناوين (اسم / رقم القيد / الصفحة)، وإلا يفترض الترتيب: الاسم ثم القيد ثم الصفحة
+function parseRows(rows){
+  let map = null, start = 0;
+  for(let r = 0; r < Math.min(rows.length, 10) && !map; r++){
+    const found = {};
+    (rows[r] || []).forEach((c, i) => {
+      const v = normalizeAr(cellStr(c)).toLowerCase();
+      if(!v) return;
+      for(const k of ['name', 'qaid', 'page']){
+        const hit = IMPORT_HEADERS[k].some(h => {
+          const nh = normalizeAr(h).toLowerCase();
+          return v === nh || (nh.length >= 4 && v.includes(nh));
+        });
+        if(hit && found[k] === undefined){ found[k] = i; break; }
+      }
+    });
+    if(found.name !== undefined){ map = found; start = r + 1; }
+  }
+  if(!map){ map = { name: 0, qaid: 1, page: 2 }; start = 0; }
+
+  const out = [];
+  for(let r = start; r < rows.length; r++){
+    const row = rows[r] || [];
+    const name = cellStr(row[map.name]).replace(/\s+/g, ' ');
+    if(!name || /^[\d\s.]+$/.test(name)) continue;
+    out.push({
+      name,
+      qaid: map.qaid !== undefined ? toWestern(cellStr(row[map.qaid])) : '',
+      page: map.page !== undefined ? toWestern(cellStr(row[map.page])) : ''
+    });
+  }
+  return out;
+}
+
+function planMerge(records){
+  const byName = new Map();
+  students.forEach(s => {
+    const k = compactName(s.name);
+    if(!byName.has(k)) byName.set(k, []);
+    byName.get(k).push(s);
+  });
+  const plan = { total: records.length, add: [], update: [], same: 0, dupInFile: 0 };
+  const seen = new Set();
+  for(const r of records){
+    const k = compactName(r.name);
+    const fileKey = k + '|' + r.qaid;
+    if(seen.has(fileKey)){ plan.dupInFile++; continue; }
+    seen.add(fileKey);
+    // نفس الطالب = نفس الاسم (بغض النظر عن المسافات) وأحد رقمي القيد فارغ أو متساوٍ
+    const match = (byName.get(k) || []).find(c => !r.qaid || !c.qaid || String(c.qaid) === r.qaid);
+    if(!match){ plan.add.push(r); continue; }
+    const changes = {};
+    if(r.qaid && String(match.qaid || '') !== r.qaid) changes.qaid = r.qaid;
+    if(r.page && String(match.page || '') !== r.page) changes.page = r.page;
+    if(Object.keys(changes).length) plan.update.push({ student: match, changes });
+    else plan.same++;
+  }
+  return plan;
+}
+
+let pendingPlan = null;
+function renderImportPreview(fileName){
+  const p = pendingPlan;
+  const upd = p.update.length;
+  const sample = p.update.slice(0, 4).map(u => {
+    const bits = [];
+    if(u.changes.qaid !== undefined) bits.push('قيد ' + (u.student.qaid || '—') + ' ← ' + u.changes.qaid);
+    if(u.changes.page !== undefined) bits.push('ص ' + (u.student.page || '—') + ' ← ' + u.changes.page);
+    return '• ' + escapeHtml(u.student.name) + ': ' + bits.join('، ');
+  }).join('<br>');
+  document.getElementById('importBody').innerHTML = `
+    <div class="imp-row"><span>الملف</span><b>${escapeHtml(fileName)}</b></div>
+    <div class="imp-row"><span>صفوف مقروءة</span><b>${p.total.toLocaleString('ar')}</b></div>
+    <div class="imp-row"><span>قيود جديدة (ستُضاف)</span><b>${p.add.length.toLocaleString('ar')}</b></div>
+    <div class="imp-row"><span>موجودة مسبقاً بنفس البيانات (تُتجاهل)</span><b>${p.same.toLocaleString('ar')}</b></div>
+    <div class="imp-row"><span>موجودة وبياناتها مختلفة</span><b>${upd.toLocaleString('ar')}</b></div>
+    ${p.dupInFile ? `<div class="imp-row"><span>مكررة داخل الملف (تُتجاهل)</span><b>${p.dupInFile.toLocaleString('ar')}</b></div>` : ''}
+    ${upd ? `
+      <label class="imp-check"><input type="checkbox" id="importDoUpdate" checked> تحديث القيد/الصفحة للموجودين بقيم الملف</label>
+      <div class="imp-note">${sample}${upd > 4 ? '<br>…' : ''}</div>` : ''}
+    <div class="imp-note">يُحدَّد العمود تلقائياً من العناوين (الاسم / رقم القيد / الصفحة)، وإن لم توجد عناوين فالترتيب: الاسم ثم القيد ثم الصفحة.</div>`;
+  updateImportConfirm();
+  const chk = document.getElementById('importDoUpdate');
+  if(chk) chk.addEventListener('change', updateImportConfirm);
+}
+function updateImportConfirm(){
+  const chk = document.getElementById('importDoUpdate');
+  const doUpd = chk ? chk.checked : false;
+  const nothing = pendingPlan.add.length === 0 && (!doUpd || pendingPlan.update.length === 0);
+  document.getElementById('importConfirm').disabled = nothing;
+  document.getElementById('importConfirm').style.opacity = nothing ? '.45' : '1';
+}
+
+function newId(){ return 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function applyImport(){
+  const plan = pendingPlan;
+  const chk = document.getElementById('importDoUpdate');
+  const doUpd = chk ? chk.checked : false;
+  const ops = [];
+  plan.add.forEach(r => {
+    const id = newId();
+    const data = { name: r.name, qaid: r.qaid, page: r.page, review: false };
+    students.push({ id, ...data });
+    ops.push({ type: 'set', id, data });
+  });
+  let updated = 0;
+  if(doUpd){
+    plan.update.forEach(u => {
+      Object.assign(u.student, u.changes, { review: false });
+      const { id, ...data } = u.student;
+      ops.push({ type: 'set', id, data });
+      updated++;
+    });
+  }
+  saveToCache();
+  enqueueMany(ops);
+  refreshUi();
+  closeImport();
+  showToast('تم الدمج: ' + plan.add.length.toLocaleString('ar') + ' جديد' + (doUpd ? ' و' + updated.toLocaleString('ar') + ' محدَّث' : '') + (navigator.onLine ? '' : ' — سيُرفع عند توفر الإنترنت'));
+  syncWithServer(false);
+}
+function closeImport(){
+  document.getElementById('importOverlay').classList.remove('show');
+  pendingPlan = null;
+}
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    showToast('جارِ قراءة الملف…');
+    const XLSX = await loadXlsx();
+    const isCsv = /\.csv$/i.test(file.name);
+    const wb = isCsv
+      ? XLSX.read(await file.text(), { type: 'string' })
+      : XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    let records = [];
+    wb.SheetNames.forEach(n => {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
+      records = records.concat(parseRows(rows));
+    });
+    if(!records.length){ showToast('لم أجد أسماء في الملف — تأكد من وجود عمود الاسم'); return; }
+    pendingPlan = planMerge(records);
+    renderImportPreview(file.name);
+    document.getElementById('importOverlay').classList.add('show');
+  }catch(err){
+    showToast(err && err.message === 'xlsx-load'
+      ? 'تعذر تحميل مكتبة Excel — يلزم اتصال بالإنترنت لأول استخدام'
+      : 'تعذر قراءة الملف، تأكد أنه Excel أو CSV سليم');
+  }
+});
+document.getElementById('importCancel').addEventListener('click', closeImport);
+document.getElementById('importConfirm').addEventListener('click', applyImport);
+document.getElementById('importOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'importOverlay') closeImport();
+});
+
+// ---------- استخراج المكررات ----------
+let dupMode = 'name';
+let dupGroups = [];
+
+function findDuplicates(mode){
+  const map = new Map();
+  students.forEach(s => {
+    let k;
+    if(mode === 'name'){
+      k = compactName(s.name);
+    } else {
+      const q = toWestern(String(s.qaid || '')).replace(/\s+/g, '');
+      const p = toWestern(String(s.page || '')).replace(/\s+/g, '');
+      if(!q || !p) return;
+      k = q + '|' + p;
+    }
+    if(!k) return;
+    if(!map.has(k)) map.set(k, []);
+    map.get(k).push(s);
+  });
+  return [...map.entries()]
+    .filter(([, items]) => items.length > 1)
+    .map(([key, items]) => ({ key, items }))
+    .sort((a, b) => b.items.length - a.items.length || a.items[0].name.localeCompare(b.items[0].name, 'ar'));
+}
+
+function renderDup(){
+  dupGroups = findDuplicates(dupMode);
+  document.getElementById('dupTabName').classList.toggle('active', dupMode === 'name');
+  document.getElementById('dupTabQp').classList.toggle('active', dupMode === 'qp');
+  const body = document.getElementById('dupBody');
+  if(!dupGroups.length){
+    body.innerHTML = '<div class="empty-state" style="margin:24px auto"><div class="glyph">✓</div><p>لا توجد مكررات ' +
+      (dupMode === 'name' ? 'بالاسم' : 'بالقيد والصفحة') + '.</p></div>';
+    return;
+  }
+  const total = dupGroups.reduce((n, g) => n + g.items.length, 0);
+  let html = '<div class="dup-summary">' + dupGroups.length.toLocaleString('ar') + ' مجموعة مكررة تضم ' +
+    total.toLocaleString('ar') + ' سجلاً. المسافات والهمزات لا تؤثر على المطابقة.</div>';
+  dupGroups.forEach(g => {
+    let title;
+    if(dupMode === 'name') title = escapeHtml(g.items[0].name.replace(/\s+/g, ' '));
+    else { const [q, p] = g.key.split('|'); title = 'قيد ' + escapeHtml(q) + ' — صفحة ' + escapeHtml(p); }
+    html += '<div class="dup-group"><div class="dup-head"><span>' + title + '</span><span class="badge">×' +
+      g.items.length.toLocaleString('ar') + '</span></div>';
+    const sameData = dupMode === 'name' && new Set(g.items.map(s => (s.qaid || '') + '|' + (s.page || ''))).size === 1;
+    g.items.forEach(s => {
+      const info = dupMode === 'name'
+        ? ('قيد ' + escapeHtml(s.qaid || '—') + ' — صفحة ' + escapeHtml(s.page || '—'))
+        : escapeHtml(s.name.replace(/\s+/g, ' '));
+      html += '<div class="dup-item"><span>' + info + (sameData ? ' <span class="dup-same">(نسخة مطابقة)</span>' : '') +
+        '</span><span class="dup-actions"><button class="btn-mini edit" data-dup-edit="' + escapeHtml(String(s.id)) +
+        '">تعديل</button><button class="btn-mini del" data-dup-del="' + escapeHtml(String(s.id)) + '">حذف</button></span></div>';
+    });
+    html += '</div>';
+  });
+  body.innerHTML = html;
+}
+
+function refreshDupIfOpen(){
+  const o = document.getElementById('dupOverlay');
+  if(o && o.classList.contains('show')) renderDup();
+}
+
+function exportDup(){
+  if(!dupGroups.length){ showToast('لا توجد مكررات لتصديرها'); return; }
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['المجموعة', 'الاسم', 'رقم القيد', 'رقم الصفحة'].map(q).join(',')];
+  dupGroups.forEach((g, i) => {
+    g.items.forEach(s => rows.push([i + 1, s.name.replace(/\s+/g, ' '), s.qaid || '', s.page || ''].map(q).join(',')));
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = dupMode === 'name' ? 'مكررات-بالاسم.csv' : 'مكررات-بالقيد-والصفحة.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  showToast('تم تصدير الملف');
+}
+
+document.getElementById('dupBtn').addEventListener('click', () => {
+  renderDup();
+  document.getElementById('dupOverlay').classList.add('show');
+});
+document.getElementById('dupTabName').addEventListener('click', () => { dupMode = 'name'; renderDup(); });
+document.getElementById('dupTabQp').addEventListener('click', () => { dupMode = 'qp'; renderDup(); });
+document.getElementById('dupClose').addEventListener('click', () => document.getElementById('dupOverlay').classList.remove('show'));
+document.getElementById('dupExport').addEventListener('click', exportDup);
+document.getElementById('dupOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'dupOverlay'){ e.target.classList.remove('show'); return; }
+  const ed = e.target.closest('[data-dup-edit]');
+  if(ed){ openSheet(ed.dataset.dupEdit); return; }
+  const de = e.target.closest('[data-dup-del]');
+  if(de){ deleteStudent(de.dataset.dupDel); }
+});
+
+// ---------- تصدير فهرس PDF (مجمّع بالقيد ومرتب أبجدياً) ----------
+const arCollator = new Intl.Collator('ar', { sensitivity: 'base', numeric: true });
+
+function groupByQaid(){
+  const map = new Map();
+  students.forEach(s => {
+    const k = toWestern(String(s.qaid || '')).replace(/\s+/g, '');
+    if(!map.has(k)) map.set(k, []);
+    map.get(k).push(s);
+  });
+  const keys = [...map.keys()].sort((a, b) => {
+    if(a === '') return 1;
+    if(b === '') return -1;
+    const na = Number(a), nb = Number(b);
+    if(!isNaN(na) && !isNaN(nb)) return na - nb;
+    return arCollator.compare(a, b);
+  });
+  return keys.map(k => ({
+    key: k,
+    label: k === '' ? 'بدون رقم قيد' : 'قيد رقم ' + k,
+    items: map.get(k).slice().sort((a, b) =>
+      arCollator.compare(normalizeAr(a.name).replace(/\s+/g, ' '), normalizeAr(b.name).replace(/\s+/g, ' ')))
+  }));
+}
+
+function openPdfDialog(){
+  const groups = groupByQaid();
+  const row = (id, label, cnt, cls) =>
+    '<label class="pdf-row ' + (cls || '') + '"><input type="checkbox" ' + id + ' checked><span>' + label +
+    '</span><span class="pdf-cnt">' + cnt + '</span></label>';
+  let html = row('id="pdfAll"', 'تحديد الكل', students.length.toLocaleString('ar') + ' طالب', 'all');
+  groups.forEach(g => {
+    html += row('data-pdf-key="' + escapeHtml(g.key) + '"', escapeHtml(g.label), g.items.length.toLocaleString('ar') + ' طالب');
+  });
+  document.getElementById('pdfList').innerHTML = html;
+  document.getElementById('pdfOverlay').classList.add('show');
+}
+
+function buildPdfDocument(selected, withSummary){
+  const groups = groupByQaid().filter(g => selected.has(g.key));
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const date = new Date().toLocaleDateString('ar', { year: 'numeric', month: 'long', day: 'numeric' });
+  let html = '';
+  if(withSummary){
+    html += '<section class="pr-cover"><h1>ثانوية نهج البلاغة للبنين</h1><h2>فهرس سجل القيود</h2>' +
+      '<div class="pr-date">' + escapeHtml(date) + '</div>' +
+      '<table class="pr-sum"><thead><tr><th>القيد</th><th>عدد الطلاب</th></tr></thead><tbody>' +
+      groups.map(g => '<tr><td>' + escapeHtml(g.label) + '</td><td>' + g.items.length.toLocaleString('ar') + '</td></tr>').join('') +
+      '<tr class="tot"><td>المجموع</td><td>' + total.toLocaleString('ar') + '</td></tr></tbody></table></section>';
+  }
+  groups.forEach(g => {
+    html += '<section class="pr-sec"><h2><span>' + escapeHtml(g.label) + '</span><small>عدد الطلاب: ' +
+      g.items.length.toLocaleString('ar') + '</small></h2><div class="pr-list">' +
+      g.items.map((s, i) =>
+        '<div class="pr-row"><span class="pr-n">' + (i + 1).toLocaleString('ar') + '</span><span class="pr-name">' +
+        escapeHtml(s.name.replace(/\s+/g, ' ')) + '</span><span class="pr-pg">' +
+        (s.page ? 'ص ' + escapeHtml(s.page) : '—') + '</span></div>').join('') +
+      '</div></section>';
+  });
+  return html;
+}
+
+function runPdfExport(){
+  const selected = new Set([...document.querySelectorAll('#pdfList [data-pdf-key]')]
+    .filter(c => c.checked).map(c => c.dataset.pdfKey));
+  if(!selected.size){ showToast('اختر قيداً واحداً على الأقل'); return; }
+  const root = document.getElementById('printRoot');
+  root.innerHTML = buildPdfDocument(selected, document.getElementById('pdfSummary').checked);
+  document.getElementById('pdfOverlay').classList.remove('show');
+  const cleanup = () => { root.innerHTML = ''; window.removeEventListener('afterprint', cleanup); };
+  window.addEventListener('afterprint', cleanup);
+  const go = () => setTimeout(() => window.print(), 250);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
+}
+
+document.getElementById('pdfBtn').addEventListener('click', openPdfDialog);
+document.getElementById('pdfCancel').addEventListener('click', () => document.getElementById('pdfOverlay').classList.remove('show'));
+document.getElementById('pdfGo').addEventListener('click', runPdfExport);
+document.getElementById('pdfOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'pdfOverlay'){ e.target.classList.remove('show'); return; }
+  if(e.target.id === 'pdfAll'){
+    document.querySelectorAll('#pdfList [data-pdf-key]').forEach(c => c.checked = e.target.checked);
+  } else if(e.target.matches && e.target.matches('[data-pdf-key]')){
+    const boxes = [...document.querySelectorAll('#pdfList [data-pdf-key]')];
+    document.getElementById('pdfAll').checked = boxes.every(c => c.checked);
+  }
+});
+
+// ---------- البحث الصوتي ----------
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizer = null;
+let listening = false;
+
+function setListening(on){
+  listening = on;
+  const b = document.getElementById('micBtn');
+  b.classList.toggle('listening', on);
+  document.getElementById('searchInput').placeholder = on ? 'تحدّث الآن… انطق اسم الطالب' : 'ابحث باسم الطالب…';
+}
+
+function cleanSpoken(s){
+  return (s || '')
+    .replace(/[.,،؟?!؛:"'«»()\-_]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function startVoiceSearch(){
+  if(!SpeechRec){
+    showToast('المتصفح لا يدعم البحث الصوتي — استخدم Chrome أو Safari الحديث');
+    return;
+  }
+  if(listening && recognizer){ recognizer.stop(); return; }
+  if(!navigator.onLine){
+    showToast('البحث الصوتي يحتاج اتصالاً بالإنترنت — اكتب الاسم يدوياً');
+    return;
+  }
+
+  recognizer = new SpeechRec();
+  recognizer.lang = 'ar-IQ';
+  recognizer.interimResults = true;
+  recognizer.continuous = false;
+  recognizer.maxAlternatives = 3;
+
+  const input = document.getElementById('searchInput');
+  let finalText = '';
+
+  recognizer.onstart = () => setListening(true);
+  recognizer.onresult = (ev) => {
+    let interim = '';
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const r = ev.results[i];
+      if(r.isFinal) finalText = r[0].transcript;   // الأفضل ثقةً
+      else interim += r[0].transcript;
+    }
+    const shown = cleanSpoken(finalText || interim);
+    if(shown){
+      input.value = shown;
+      clearTimeout(debounceTimer);
+      renderResults(shown);   // النتائج تظهر أثناء النطق
+    }
+  };
+  recognizer.onerror = (ev) => {
+    const msgs = {
+      'not-allowed': 'لم يُسمح باستخدام الميكروفون — فعّله من إعدادات المتصفح',
+      'service-not-allowed': 'لم يُسمح باستخدام الميكروفون — فعّله من إعدادات المتصفح',
+      'no-speech': 'لم أسمع شيئاً، حاول مرة أخرى',
+      'audio-capture': 'لا يوجد ميكروفون متاح',
+      'network': 'تعذر الاتصال بخدمة التعرف على الصوت'
+    };
+    if(ev.error !== 'aborted') showToast(msgs[ev.error] || 'تعذر التعرف على الصوت');
+  };
+  recognizer.onend = () => {
+    setListening(false);
+    const v = cleanSpoken(input.value);
+    if(v){ input.value = v; renderResults(v); }
+  };
+
+  try{ recognizer.start(); }catch(e){ setListening(false); }
+}
+
+document.getElementById('micBtn').addEventListener('click', startVoiceSearch);
+if(!SpeechRec) document.getElementById('micBtn').style.opacity = '.45';
+
+document.getElementById('results').innerHTML = '<div class="loading">جارِ تحميل السجل…</div>';
+loadStudents();
+window.__appReady = true;
+
+window.addEventListener('online', () => {
+  updateStatus();
+  showToast('عاد الاتصال — جارِ المزامنة…');
+  syncWithServer(false);
+});
+window.addEventListener('offline', () => {
+  updateStatus();
+  showToast('لا يوجد اتصال — يعمل الموقع بنسخة محلية');
+});
+setInterval(() => { if(loadQueue().length) syncWithServer(false); }, 60000);
+
+// Service Worker: يحفظ الصفحة والخطوط ومكتبات Firebase ليعمل الموقع بدون إنترنت
+if('serviceWorker' in navigator && location.protocol !== 'file:'){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
