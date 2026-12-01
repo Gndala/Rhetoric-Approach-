@@ -616,6 +616,22 @@
     .pr-name{ font-weight:700; }
     .pr-pg{ font-size:13pt; white-space:nowrap; }
   }
+
+  @media print{
+    .pr-divider{
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      height:236mm; border:2.5mm double #B98F2E; border-radius:6mm;
+      break-before:page; page-break-before:always;
+      break-after:page; page-break-after:always;
+    }
+    .pr-divider .big{
+      font-family:'Reem Kufi','Tajawal',sans-serif; font-size:220pt; line-height:1.1; color:#0F2A20;
+      text-shadow:0 1px 0 #E3D8AE, 0 2px 0 #C9A445, 0 3px 0 #B98F2E, 0 4px 0 #93701E, 0 5px 0 #6F5413;
+    }
+    .pr-divider small{ font-size:24pt; color:#93701E; font-family:'Tajawal',sans-serif; margin-top:6mm; }
+    .pr-blank{ min-height:13mm; align-items:flex-end; border-bottom:1px solid #777; }
+    .pr-blank .pr-pg{ color:#888; font-weight:400; }
+  }
 </style>
 </head>
 <body>
@@ -679,6 +695,13 @@
     <p class="pdf-note" id="pdfNote">يُنشأ دليل مرتب: كل قيد في صفحات مستقلة، وأسماء طلابه بالترتيب الأبجدي مع رقم الصفحة. اختر القيود ثم اضغط «إنشاء PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.</p>
     <div class="pdf-list" id="pdfList"></div>
     <label class="imp-check"><input type="checkbox" id="pdfSummary" checked> إضافة صفحة فهرس ملخّص في البداية</label>
+    <div id="pdfAlphaOpts" style="display:none">
+      <label class="imp-check"><input type="checkbox" id="pdfDivider" checked> صفحة مستقلة لكل حرف (الحرف وحده) ثم تبدأ أسماؤه</label>
+      <div class="field">
+        <label for="pdfBlankCount">عدد الحقول الفارغة بعد أسماء كل حرف</label>
+        <input type="number" id="pdfBlankCount" min="0" max="200" value="0" inputmode="numeric">
+      </div>
+    </div>
     <div class="sheet-actions">
       <button class="btn secondary" id="pdfCancel">إلغاء</button>
       <button class="btn primary" id="pdfGo">إنشاء PDF</button>
@@ -1627,7 +1650,7 @@ function buildPdfDocument(selected, withSummary){
   return html;
 }
 
-function buildAlphaDocument(withSummary){
+function buildAlphaDocument(withSummary, opts){
   const all = students.slice().sort((a, b) =>
     arCollator.compare(normalizeAr(a.name).replace(/\s+/g, ' '), normalizeAr(b.name).replace(/\s+/g, ' ')));
   const letters = [];
@@ -1647,17 +1670,27 @@ function buildAlphaDocument(withSummary){
       '<tr class="tot"><td>المجموع</td><td>' + all.length.toLocaleString('ar') + '</td></tr></tbody></table></section>';
   }
   let n = 0;
-  html += '<section class="pr-sec pr-alpha"><h2><span>الدليل الأبجدي</span><small>عدد الطلاب: ' +
-    all.length.toLocaleString('ar') + '</small></h2>';
+  html += '<section class="pr-sec pr-alpha">';
+  if(!opts.divider){
+    html += '<h2><span>الدليل الأبجدي</span><small>عدد الطلاب: ' + all.length.toLocaleString('ar') + '</small></h2>';
+  }
   letters.forEach(l => {
     const items = byLetter.get(l);
-    html += '<div class="pr-letter"><span>' + escapeHtml(l) + '</span><small>' + items.length.toLocaleString('ar') + ' طالب</small></div><div class="pr-list">' +
-      items.map(s => {
-        n++;
-        const info = (s.qaid ? 'قيد ' + escapeHtml(s.qaid) : 'بدون قيد') + (s.page ? ' — ص ' + escapeHtml(s.page) : '');
-        return '<div class="pr-row"><span class="pr-n">' + n.toLocaleString('ar') + '</span><span class="pr-name">' +
-          escapeHtml(s.name.replace(/\s+/g, ' ')) + '</span><span class="pr-pg">' + info + '</span></div>';
-      }).join('') + '</div>';
+    if(opts.divider){
+      html += '<div class="pr-divider"><div class="big">' + escapeHtml(l) + '</div><small>' +
+        items.length.toLocaleString('ar') + ' طالب</small></div>';
+    }
+    let rows = items.map(s => {
+      n++;
+      const info = (s.qaid ? 'قيد ' + escapeHtml(s.qaid) : 'بدون قيد') + (s.page ? ' — ص ' + escapeHtml(s.page) : '');
+      return '<div class="pr-row"><span class="pr-n">' + n.toLocaleString('ar') + '</span><span class="pr-name">' +
+        escapeHtml(s.name.replace(/\s+/g, ' ')) + '</span><span class="pr-pg">' + info + '</span></div>';
+    }).join('');
+    for(let i = 0; i < opts.blanks; i++){
+      rows += '<div class="pr-row pr-blank"><span class="pr-n"></span><span class="pr-name"></span><span class="pr-pg">قيد ……… ص ………</span></div>';
+    }
+    html += '<div class="pr-letter"><span>' + escapeHtml(l) + '</span><small>' + items.length.toLocaleString('ar') +
+      ' طالب</small></div><div class="pr-list">' + rows + '</div>';
   });
   html += '</section>';
   return html;
@@ -1669,6 +1702,7 @@ function applyPdfMode(){
   document.getElementById('pdfModeQaid').classList.toggle('active', !alpha);
   document.getElementById('pdfModeAlpha').classList.toggle('active', alpha);
   document.getElementById('pdfList').style.display = alpha ? 'none' : '';
+  document.getElementById('pdfAlphaOpts').style.display = alpha ? '' : 'none';
   document.getElementById('pdfNote').textContent = alpha
     ? 'يُنشأ دليل واحد يضم جميع الطلاب مرتبين أبجدياً بغض النظر عن رقم القيد، مقسّماً بحسب الحرف الأول، ومع كل اسم قيده وصفحته.'
     : 'يُنشأ دليل مرتب: كل قيد في صفحات مستقلة، وأسماء طلابه بالترتيب الأبجدي مع رقم الصفحة. اختر القيود ثم اضغط «إنشاء PDF» واختر «حفظ كـ PDF» من نافذة الطباعة.';
@@ -1680,7 +1714,8 @@ function runPdfExport(){
   const withSummary = document.getElementById('pdfSummary').checked;
   const root = document.getElementById('printRoot');
   if(pdfMode === 'alpha'){
-    root.innerHTML = buildAlphaDocument(withSummary);
+    const blanks = Math.max(0, Math.min(200, parseInt(document.getElementById('pdfBlankCount').value, 10) || 0));
+    root.innerHTML = buildAlphaDocument(withSummary, { divider: document.getElementById('pdfDivider').checked, blanks });
   } else {
     const selected = new Set([...document.querySelectorAll('#pdfList [data-pdf-key]')]
       .filter(c => c.checked).map(c => c.dataset.pdfKey));
