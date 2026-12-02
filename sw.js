@@ -1,12 +1,11 @@
-const VERSION = 'nahj-v2';
-const CORE = ['./', './index.html'];
-const HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com', 'cdnjs.cloudflare.com'];
-const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+// Service Worker — سجل القيود (تحديث الإصدار يمسح النسخ القديمة)
+const VER = 'sijil-v2';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(VERSION)
-      .then(c => c.addAll(CORE).then(() => c.add(XLSX_URL).catch(() => {}))) // مكتبة Excel تُحفظ لتعمل بدون نت
+    caches.open(VER)
+      .then(c => Promise.allSettled(CORE.map(u => c.add(u))))
       .then(() => self.skipWaiting())
   );
 });
@@ -14,7 +13,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -23,33 +22,33 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin && !HOSTS.includes(url.hostname)) return; // اترك Firestore API كما هو
+  const sameOrigin = url.origin === location.origin;
+  const fonts = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!sameOrigin && !fonts) return; // Firebase وغيره يمرّ مباشرة
 
-  // الصفحة: الشبكة أولاً (مهلة 4 ثوانٍ) ثم النسخة المحفوظة
+  // الصفحة: الشبكة أولاً (لتصل التحديثات) ثم النسخة المحفوظة عند انقطاع الإنترنت
   if (req.mode === 'navigate') {
     e.respondWith(
-      Promise.race([
-        fetch(req),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))
-      ])
+      fetch(req)
         .then(r => {
-          const copy = r.clone();
-          caches.open(VERSION).then(c => c.put('./index.html', copy));
+          if (r && r.ok) { const cp = r.clone(); caches.open(VER).then(c => c.put('index.html', cp)); }
           return r;
         })
-        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+        .catch(() => caches.match('index.html').then(r => r || caches.match('./')))
     );
     return;
   }
 
-  // باقي الملفات (خطوط، Firebase): من الكاش فوراً وتحديث بالخلفية
+  // بقية الملفات والخطوط: من الذاكرة فوراً مع تحديثها في الخلفية
   e.respondWith(
-    caches.open(VERSION).then(async c => {
-      const hit = await c.match(req);
+    caches.match(req).then(cached => {
       const net = fetch(req)
-        .then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone()); return r; })
-        .catch(() => hit);
-      return hit || net;
+        .then(r => {
+          if (r && (r.ok || r.type === 'opaque')) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); }
+          return r;
+        })
+        .catch(() => cached);
+      return cached || net;
     })
   );
 });

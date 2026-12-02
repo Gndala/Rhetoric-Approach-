@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>ثانوية نهج البلاغة للبنين — سجل القيود</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0F2A20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سجل القيود">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400..700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -632,6 +640,31 @@
     .pr-blank{ min-height:13mm; align-items:flex-end; border-bottom:1px solid #777; }
     .pr-blank .pr-pg{ color:#888; font-weight:400; }
   }
+
+  /* ===== جدول الدليل الأبجدي ===== */
+  @media print{
+    @page{ @bottom-center{ content:counter(page); font-family:'Tajawal',sans-serif; font-size:10pt; color:#666; } }
+    .pr-tbl{ width:100%; border-collapse:collapse; table-layout:fixed; margin:0 0 8mm; }
+    .pr-tbl thead{ display:table-header-group; }
+    .pr-tbl tr{ break-inside:avoid; page-break-inside:avoid; }
+    .pr-tbl .tl th{
+      background:#E3C468; color:#2A2006; padding:2.5mm 4mm; text-align:right;
+      font-family:'Reem Kufi','Tajawal',sans-serif; font-size:18pt; font-weight:700; border:1px solid #B98F2E;
+    }
+    .pr-tbl .tlw{ display:flex; justify-content:space-between; align-items:center; }
+    .pr-tbl .tlw small{ font-family:'Tajawal',sans-serif; font-size:12pt; font-weight:500; }
+    .pr-tbl .tc th{
+      background:#0F2A20; color:#fff; padding:2mm; font-size:12.5pt; font-weight:700;
+      border:1px solid #0F2A20; text-align:center;
+    }
+    .pr-tbl .tc th:nth-child(2){ text-align:right; padding-right:3mm; }
+    .pr-tbl td{ border:1px solid #9C9C9C; padding:2.2mm 3mm; font-size:14pt; line-height:1.4; vertical-align:middle; }
+    .pr-tbl td.c{ text-align:center; font-weight:500; }
+    .pr-tbl td.nm{ text-align:right; font-weight:700; }
+    .pr-tbl tr.alt td{ background:#F4F1E4; }
+    .pr-tbl tr.pr-blank{ border-bottom:none; min-height:0; }
+    .pr-tbl tr.pr-blank td{ height:11.5mm; background:#fff; }
+  }
 </style>
 </head>
 <body>
@@ -646,6 +679,7 @@
     <span class="sync-link" id="importBtn">استيراد Excel</span>
     <span class="sync-link" id="dupBtn">المكررات</span>
     <span class="sync-link" id="pdfBtn">تصدير PDF</span>
+    <span class="sync-link" id="installBtn" style="display:none">تثبيت التطبيق</span>
     <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display:none">
   </div>
   <div class="net-status" id="netStatus"></div>
@@ -755,6 +789,11 @@
 
 <script>
 window.__lastErr = '';
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  window.__deferredInstall = e;
+  window.dispatchEvent(new Event('installready'));
+});
 window.addEventListener('error', function(e){
   window.__lastErr = (e.message || '') + (e.lineno ? ' (سطر ' + e.lineno + ')' : '');
   var n = document.getElementById('netStatus');
@@ -1674,23 +1713,26 @@ function buildAlphaDocument(withSummary, opts){
   if(!opts.divider){
     html += '<h2><span>الدليل الأبجدي</span><small>عدد الطلاب: ' + all.length.toLocaleString('ar') + '</small></h2>';
   }
+  const ind = v => String(v == null ? '' : v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   letters.forEach(l => {
     const items = byLetter.get(l);
     if(opts.divider){
       html += '<div class="pr-divider"><div class="big">' + escapeHtml(l) + '</div><small>' +
         items.length.toLocaleString('ar') + ' طالب</small></div>';
     }
-    let rows = items.map(s => {
+    let rows = items.map((s, i) => {
       n++;
-      const info = (s.qaid ? 'قيد ' + escapeHtml(s.qaid) : 'بدون قيد') + (s.page ? ' — ص ' + escapeHtml(s.page) : '');
-      return '<div class="pr-row"><span class="pr-n">' + n.toLocaleString('ar') + '</span><span class="pr-name">' +
-        escapeHtml(s.name.replace(/\s+/g, ' ')) + '</span><span class="pr-pg">' + info + '</span></div>';
+      return '<tr class="' + (i % 2 ? 'alt' : '') + '"><td class="c">' + ind(n) + '</td><td class="nm">' +
+        escapeHtml(s.name.replace(/\s+/g, ' ')) + '</td><td class="c">' + (s.qaid ? escapeHtml(ind(s.qaid)) : '—') +
+        '</td><td class="c">' + (s.page ? escapeHtml(ind(s.page)) : '—') + '</td></tr>';
     }).join('');
     for(let i = 0; i < opts.blanks; i++){
-      rows += '<div class="pr-row pr-blank"><span class="pr-n"></span><span class="pr-name"></span><span class="pr-pg">قيد ……… ص ………</span></div>';
+      rows += '<tr class="pr-blank"><td class="c"></td><td class="nm"></td><td class="c"></td><td class="c"></td></tr>';
     }
-    html += '<div class="pr-letter"><span>' + escapeHtml(l) + '</span><small>' + items.length.toLocaleString('ar') +
-      ' طالب</small></div><div class="pr-list">' + rows + '</div>';
+    html += '<table class="pr-tbl"><colgroup><col style="width:16mm"><col><col style="width:26mm"><col style="width:26mm"></colgroup>' +
+      '<thead><tr class="tl"><th colspan="4"><div class="tlw"><span>حرف ' + escapeHtml(l) + '</span><small>' +
+      ind(items.length) + ' طالب</small></div></th></tr>' +
+      '<tr class="tc"><th>م</th><th>الاسم</th><th>القيد</th><th>الصفحة</th></tr></thead><tbody>' + rows + '</tbody></table>';
   });
   html += '</section>';
   return html;
@@ -1740,6 +1782,36 @@ document.getElementById('pdfOverlay').addEventListener('click', (e) => {
     document.getElementById('pdfAll').checked = boxes.every(c => c.checked);
   }
 });
+
+// ---------- تثبيت التطبيق على الجهاز ----------
+const installBtn = document.getElementById('installBtn');
+const isStandalone = () =>
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !window.MSStream;
+function refreshInstallBtn(){
+  if(isStandalone()){ installBtn.style.display = 'none'; return; }
+  if(window.__deferredInstall || isIOS) installBtn.style.display = '';
+}
+installBtn.addEventListener('click', async () => {
+  const ev = window.__deferredInstall;
+  if(ev){
+    ev.prompt();
+    try{ await ev.userChoice; }catch(e){}
+    window.__deferredInstall = null;
+    installBtn.style.display = 'none';
+  } else if(isIOS){
+    showToast('اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»');
+  } else {
+    showToast('افتح قائمة المتصفح ثم اختر «تثبيت التطبيق»');
+  }
+});
+window.addEventListener('installready', refreshInstallBtn);
+window.addEventListener('appinstalled', () => {
+  window.__deferredInstall = null;
+  installBtn.style.display = 'none';
+  showToast('تم تثبيت التطبيق');
+});
+refreshInstallBtn();
 
 // ---------- البحث الصوتي ----------
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
